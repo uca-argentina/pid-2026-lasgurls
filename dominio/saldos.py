@@ -1,50 +1,66 @@
+"""Cálculo de quién le debe a quién en una juntada.
+
+Formatos que usan estas funciones:
+    gastos: [{"pagador_id", "monto", "partes": [{"usuario_id", "monto"}]}]
+    pagos:  [{"deudor_id", "acreedor_id", "monto"}]   (deudas que ya se saldaron)
+"""
+
 from decimal import Decimal
 
-cero=Decimal("0.00")
+CERO = Decimal("0.00")
 
 
-def calcularSaldos(gastos,pagos=()):
-    """Saldo de cada persona: positivo = le deben, negativo = debe.
-    gastos: [{"pagadorID","monto","partes":[{"usuarioID","monto"}]}]
-    pagos: [{"deudorID","acreedorID","monto"}] (deudas ya saldadas)"""
-    saldos={}
+def _sumar(saldos, usuario_id, monto):
+    saldos[usuario_id] = saldos.get(usuario_id, CERO) + monto
+
+
+def calcular_saldos(gastos, pagos=()):
+    """Saldo de cada persona: positivo = le deben, negativo = debe."""
+    saldos = {}
     for gasto in gastos:
-        saldos[gasto["pagadorID"]]=saldos.get(gasto["pagadorID"],cero)+gasto["monto"]
+        _sumar(saldos, gasto["pagador_id"], gasto["monto"])
         for parte in gasto["partes"]:
-            saldos[parte["usuarioID"]]=saldos.get(parte["usuarioID"],cero)-parte["monto"]
+            _sumar(saldos, parte["usuario_id"], -parte["monto"])
     for pago in pagos:
-        saldos[pago["deudorID"]]=saldos.get(pago["deudorID"],cero)+pago["monto"]
-        saldos[pago["acreedorID"]]=saldos.get(pago["acreedorID"],cero)-pago["monto"]
+        _sumar(saldos, pago["deudor_id"], pago["monto"])
+        _sumar(saldos, pago["acreedor_id"], -pago["monto"])
     return saldos
 
 
 def simplificar(saldos):
-    """Devuelve [(deudorID,acreedorID,monto)] con la menor cantidad de pagos posible"""
-    acreedores=sorted([[usuarioID,saldo] for usuarioID,saldo in saldos.items() if saldo>0],key=lambda x:(-x[1],x[0]))
-    deudores=sorted([[usuarioID,-saldo] for usuarioID,saldo in saldos.items() if saldo<0],key=lambda x:(-x[1],x[0]))
-    transferencias=[]
+    """Devuelve [(deudor_id, acreedor_id, monto)] con la menor cantidad de pagos posible."""
+
+    def orden(par):
+        return (-par[1], par[0])
+
+    acreedores = sorted([[usuario_id, saldo] for usuario_id, saldo in saldos.items() if saldo > 0], key=orden)
+    deudores = sorted([[usuario_id, -saldo] for usuario_id, saldo in saldos.items() if saldo < 0], key=orden)
+    transferencias = []
     while acreedores and deudores:
-        acreedor=acreedores[0]
-        deudor=deudores[0]
-        monto=min(acreedor[1],deudor[1])
-        transferencias.append((deudor[0],acreedor[0],monto))
-        acreedor[1]-=monto
-        deudor[1]-=monto
-        if acreedor[1]==0:
+        acreedor = acreedores[0]
+        deudor = deudores[0]
+        monto = min(acreedor[1], deudor[1])
+        transferencias.append((deudor[0], acreedor[0], monto))
+        acreedor[1] -= monto
+        deudor[1] -= monto
+        if acreedor[1] == 0:
             acreedores.pop(0)
-        if deudor[1]==0:
+        if deudor[1] == 0:
             deudores.pop(0)
-        acreedores.sort(key=lambda x:(-x[1],x[0]))
-        deudores.sort(key=lambda x:(-x[1],x[0]))
+        acreedores.sort(key=orden)
+        deudores.sort(key=orden)
     return transferencias
 
-def ajustarPagos(gastos,pagos):
-    saldos=calcularSaldos(gastos)
-    ajustados=[]
+
+def ajustar_pagos(gastos, pagos):
+    """Cuando se borra un gasto, un pago ya registrado puede quedar más grande que la deuda real.
+    Devuelve, para cada pago (en orden), el monto que sigue siendo válido (0 si ya no corresponde)."""
+    saldos = calcular_saldos(gastos)
+    ajustados = []
     for pago in pagos:
-        deudorID,acreedorID=pago["deudorID"],pago["acreedorID"]
-        monto=max(cero,min(pago["monto"],-saldos.get(deudorID,cero),saldos.get(acreedorID,cero)))
-        saldos[deudorID]=saldos.get(deudorID,cero)+monto
-        saldos[acreedorID]=saldos.get(acreedorID,cero)-monto
+        deudor_id, acreedor_id = pago["deudor_id"], pago["acreedor_id"]
+        monto = max(CERO, min(pago["monto"], -saldos.get(deudor_id, CERO), saldos.get(acreedor_id, CERO)))
+        _sumar(saldos, deudor_id, monto)
+        _sumar(saldos, acreedor_id, -monto)
         ajustados.append(monto)
     return ajustados

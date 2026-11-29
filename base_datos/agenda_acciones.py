@@ -8,16 +8,17 @@ def guardar(agenda):
     with Session() as sesion:
         agenda_tabla = AgendaTabla(
             usuario_id=agenda.usuario_id,
-            titulo=agenda.titulo_reunion,
+            titulo=agenda.titulo,
             fecha=agenda.fecha,
             hora_inicio=agenda.hora_inicio,
             hora_fin=agenda.hora_fin,
             categoria_id=agenda.categoria_id,
             visibilidad=agenda.visibilidad,
-            ubicacion=agenda.ubicacion or None
+            ubicacion=agenda.ubicacion or None,
         )
         sesion.add(agenda_tabla)
         sesion.commit()
+
 
 def obtener_por_usuario(usuario_id, fecha=None, fecha_fin=None):
     with Session() as sesion:
@@ -27,7 +28,7 @@ def obtener_por_usuario(usuario_id, fecha=None, fecha_fin=None):
             .where(AgendaTabla.usuario_id == usuario_id)
         )
         if fecha is not None:
-            consulta=consulta.where(AgendaTabla.fecha.between(fecha,fecha_fin or fecha))
+            consulta = consulta.where(AgendaTabla.fecha.between(fecha, fecha_fin or fecha))
         return sesion.execute(consulta).all()
 
 

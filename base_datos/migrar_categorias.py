@@ -13,10 +13,12 @@ def migrar(motor=engine):
             if "categoria_id" in columnas:
                 continue
             if motor.dialect.name == "mysql":
-                conexion.execute(text(
-                    f"ALTER TABLE {tabla} ADD COLUMN categoria_id INT NULL, "
-                    f"ADD CONSTRAINT fk_{tabla}_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id)"
-                ))
+                conexion.execute(
+                    text(
+                        f"ALTER TABLE {tabla} ADD COLUMN categoria_id INT NULL, "
+                        f"ADD CONSTRAINT fk_{tabla}_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id)"
+                    )
+                )
             else:
                 conexion.execute(text(f"ALTER TABLE {tabla} ADD COLUMN categoria_id INTEGER NULL"))
 

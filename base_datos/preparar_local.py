@@ -12,7 +12,13 @@ from base_datos.comentario_tabla import ComentarioTabla
 from base_datos.grupo_tabla import GrupoTabla
 from base_datos.grupo_miembros_tabla import GrupoMiembrosTabla
 from base_datos.notificacion_tabla import NotificacionTabla
-from base_datos.encuesta_tabla import EncuestaTabla, EncuestaOpcionTabla, EncuestaInvitadoTabla, EncuestaVotoTabla, EncuestaOcultaTabla
+from base_datos.encuesta_tabla import (
+    EncuestaTabla,
+    EncuestaOpcionTabla,
+    EncuestaInvitadoTabla,
+    EncuestaVotoTabla,
+    EncuestaOcultaTabla,
+)
 from base_datos.gasto_tabla import GastoTabla
 from base_datos.gasto_partes_tabla import GastoPartesTabla
 from base_datos.pago_deuda_tabla import PagoDeudaTabla
@@ -32,6 +38,7 @@ PERSONAS = [
 
 
 def crear_base():
+    """Borra juntapp.db y la crea de nuevo, vacía."""
     engine.dispose()
     if os.path.exists(RUTA_LOCAL):
         os.remove(RUTA_LOCAL)
@@ -39,6 +46,7 @@ def crear_base():
 
 
 def cargar_categorias(sesion):
+    """Crea las categorías de fábrica (usuario_id = None) si todavía no existen."""
     if sesion.query(CategoriaTabla).filter(CategoriaTabla.usuario_id.is_(None)).first() is None:
         for nombre, color in CATEGORIAS_DE_FABRICA:
             sesion.add(CategoriaTabla(usuario_id=None, nombre=nombre, color=color))
@@ -46,6 +54,7 @@ def cargar_categorias(sesion):
 
 
 def asegurar_base_local():
+    """Se llama al arrancar app.py: en modo local crea las tablas que falten y las categorías de fábrica."""
     if USA_AIVEN:
         return
     Base.metadata.create_all(engine)
@@ -54,12 +63,17 @@ def asegurar_base_local():
         sesion.commit()
 
 
-def agregar_juntada(sesion, organizador, titulo, inicio, horas, invitados, categoria=None, ubicacion=None):
+def agregar_juntada_de_ejemplo(sesion, organizador, titulo, inicio, horas, invitados, categoria=None, ubicacion=None):
     fin = inicio + timedelta(hours=horas)
     juntada = JuntadaTabla(
-        organizador_id=organizador, titulo=titulo, fecha=inicio.date(),
-        hora_inicio=inicio.time(), hora_fin=fin.time(), categoria_id=categoria,
-        visibilidad="detalle", ubicacion=ubicacion,
+        organizador_id=organizador,
+        titulo=titulo,
+        fecha=inicio.date(),
+        hora_inicio=inicio.time(),
+        hora_fin=fin.time(),
+        categoria_id=categoria,
+        visibilidad="detalle",
+        ubicacion=ubicacion,
     )
     sesion.add(juntada)
     sesion.flush()
@@ -68,16 +82,20 @@ def agregar_juntada(sesion, organizador, titulo, inicio, horas, invitados, categ
     return juntada
 
 
-def agregar_gasto(sesion, juntada, pagador, descripcion, monto, participantes, momento):
+def agregar_gasto_de_ejemplo(sesion, juntada, pagador, descripcion, monto, participantes, momento):
     gasto = Gasto(juntada.id, pagador, pagador, descripcion, monto, participantes)
     fila = GastoTabla(
-        juntadaID=juntada.id, creadorID=pagador, pagadorID=pagador,
-        descripcion=gasto.descripcion, monto=gasto.monto, fechaHora=momento,
+        juntada_id=juntada.id,
+        creador_id=pagador,
+        pagador_id=pagador,
+        descripcion=gasto.descripcion,
+        monto=gasto.monto,
+        fecha_hora=momento,
     )
     sesion.add(fila)
     sesion.flush()
     for usuario_id, parte in gasto.reparto.items():
-        sesion.add(GastoPartesTabla(gastoID=fila.id, usuarioID=usuario_id, monto=parte))
+        sesion.add(GastoPartesTabla(gasto_id=fila.id, usuario_id=usuario_id, monto=parte))
 
 
 def cargar_datos():
@@ -97,35 +115,69 @@ def cargar_datos():
         marina, juana, pedro, caro = ids
 
         for emisor, receptor in ((marina, juana), (marina, pedro), (marina, caro), (juana, pedro), (juana, caro)):
-            sesion.add(SolicitudTabla(emisorID=emisor, receptorID=receptor, estado="Aceptada"))
+            sesion.add(SolicitudTabla(emisor_id=emisor, receptor_id=receptor, estado="Aceptada"))
 
-        grupo = GrupoTabla(creadorID=marina, nombre="Las de la facu")
+        grupo = GrupoTabla(creador_id=marina, nombre="Las de la facu")
         sesion.add(grupo)
         sesion.flush()
         for miembro in (juana, caro):
-            sesion.add(GrupoMiembrosTabla(grupoID=grupo.id, usuarioID=miembro))
+            sesion.add(GrupoMiembrosTabla(grupo_id=grupo.id, usuario_id=miembro))
 
         for semanas in (3, 2, 1):
             inicio = datetime.combine(hoy - timedelta(weeks=semanas), time(18, 0))
-            cafe = agregar_juntada(sesion, marina, "Café de los viernes", inicio, 2, [(juana, "Si"), (pedro, "Si")], social, "Café Tortoni")
+            cafe = agregar_juntada_de_ejemplo(
+                sesion, marina, "Café de los viernes", inicio, 2, [(juana, "Si"), (pedro, "Si")], social, "Café Tortoni"
+            )
             for usuario_id in (marina, juana, pedro):
-                sesion.add(AsistenciaTabla(juntada_id=cafe.id, usuario_id=usuario_id, fecha_hora=inicio + timedelta(minutes=10)))
+                sesion.add(
+                    AsistenciaTabla(
+                        juntada_id=cafe.id, usuario_id=usuario_id, fecha_hora=inicio + timedelta(minutes=10)
+                    )
+                )
 
         inicio_hoy = ahora - timedelta(minutes=30)
-        pizza = agregar_juntada(
-            sesion, marina, "Pizza en lo de Caro", inicio_hoy, 3,
-            [(juana, "Si"), (pedro, "Pendiente"), (caro, "Tal vez")], social, "Av. Corrientes 1234",
+        pizza = agregar_juntada_de_ejemplo(
+            sesion,
+            marina,
+            "Pizza en lo de Caro",
+            inicio_hoy,
+            3,
+            [(juana, "Si"), (pedro, "Pendiente"), (caro, "Tal vez")],
+            social,
+            "Av. Corrientes 1234",
         )
-        agregar_gasto(sesion, pizza, marina, "Pizzas", "12000", [marina, juana, caro], ahora - timedelta(minutes=20))
-        agregar_gasto(sesion, pizza, juana, "Bebidas", "3000", [marina, juana], ahora - timedelta(minutes=15))
-        sesion.add(ComentarioTabla(juntadaID=pizza.id, usuarioID=juana, texto="Llevo el helado", fechaHora=ahora - timedelta(minutes=40)))
+        agregar_gasto_de_ejemplo(
+            sesion, pizza, marina, "Pizzas", "12000", [marina, juana, caro], ahora - timedelta(minutes=20)
+        )
+        agregar_gasto_de_ejemplo(
+            sesion, pizza, juana, "Bebidas", "3000", [marina, juana], ahora - timedelta(minutes=15)
+        )
+        sesion.add(
+            ComentarioTabla(
+                juntada_id=pizza.id, usuario_id=juana, texto="Llevo el helado", fecha_hora=ahora - timedelta(minutes=40)
+            )
+        )
 
-        agregar_juntada(sesion, juana, "Cine", datetime.combine(hoy + timedelta(days=1), time(20, 0)), 3, [(marina, "Pendiente"), (caro, "Si")], social)
+        agregar_juntada_de_ejemplo(
+            sesion,
+            juana,
+            "Cine",
+            datetime.combine(hoy + timedelta(days=1), time(20, 0)),
+            3,
+            [(marina, "Pendiente"), (caro, "Si")],
+            social,
+        )
 
-        sesion.add(AgendaTabla(
-            usuario_id=marina, titulo="Clase de PID", fecha=hoy + timedelta(days=2),
-            hora_inicio=time(9, 0), hora_fin=time(12, 0), visibilidad="ocupado",
-        ))
+        sesion.add(
+            AgendaTabla(
+                usuario_id=marina,
+                titulo="Clase de PID",
+                fecha=hoy + timedelta(days=2),
+                hora_inicio=time(9, 0),
+                hora_fin=time(12, 0),
+                visibilidad="ocupado",
+            )
+        )
         sesion.add(EstiloPerfilTabla(usuario_id=juana, color="#d16d8e", forma="estrella"))
         sesion.commit()
 

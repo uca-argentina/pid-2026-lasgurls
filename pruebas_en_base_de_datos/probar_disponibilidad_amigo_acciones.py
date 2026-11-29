@@ -1,4 +1,3 @@
-
 from datetime import date
 from dominio.agenda.agenda import Agenda
 from base_datos.agenda_acciones import guardar as guardar_agenda
@@ -9,7 +8,7 @@ FECHA_PRUEBA = "25/09/2030"
 agenda_de_juan = Agenda(
     usuario_id=7,
     fecha=FECHA_PRUEBA,
-    titulo_reunion="Dentista",
+    titulo="Dentista",
     hora_inicio="15:00",
     hora_fin="16:00",
 )

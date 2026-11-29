@@ -65,8 +65,10 @@ pid-2026-lasgurls/
 │   ├── juntada/              Juntada, recurrencia y reprogramación
 │   ├── agenda/               Eventos personales
 │   ├── disponibilidad/       Búsqueda de horarios libres en común
-│   ├── encuesta.py, ubicacion.py, usuario.py, grupo.py, ...
-│   └── modulo_utilidades/    Parseo de fechas y horarios, validaciones comunes
+│   ├── gamificacion/         Check-in con QR, rachas y logros
+│   ├── amistad.py            Solicitudes de amistad
+│   ├── encuesta.py, ubicacion.py, usuario.py, grupo.py, gasto.py, saldos.py, ...
+│   └── modulo_utilidades/    Parseo de fechas y horarios, validaciones comunes de eventos
 ├── base_datos/
 │   ├── *_tabla.py            Modelos de SQLAlchemy (una tabla por archivo)
 │   ├── *_acciones.py         Consultas y operaciones sobre la base
@@ -81,6 +83,14 @@ pid-2026-lasgurls/
 ```
 
 El código está separado en capas: `dominio/` valida las reglas sin conocer la base de datos, `base_datos/` se ocupa de guardar y consultar, y `app.py` une las dos con las vistas.
+
+### Convenciones de código
+
+- **Python**: `snake_case` para variables, funciones, atributos y parámetros; `PascalCase` para clases; `MAYUSCULAS` para constantes. Los ids llevan el sufijo `_id` (o `_ids` si es una lista).
+- **Tablas**: los atributos de los modelos siguen esa misma regla. Algunas columnas viejas de la base se llaman distinto (por ejemplo `juntadaID`); en ese caso el nombre real se pasa como primer argumento: `juntada_id = Column("juntadaID", ...)`.
+- **app.py** importa cada módulo de `base_datos` entero y lo usa con su nombre: `juntada_acciones.guardar(...)`.
+- **JavaScript**: `camelCase`, que es la convención de JS. Los datos que llegan desde Python mantienen sus claves en `snake_case`.
+- **Formato automático (opcional, necesita internet para instalarlo)**: `black .` para Python y `npx prettier --write "static/*.js"` para JavaScript. La configuración está en `pyproject.toml` y `.prettierrc`. La app no los necesita para funcionar.
 
 ---
 

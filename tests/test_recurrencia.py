@@ -12,8 +12,9 @@ def test_juntada_sin_repeticion_tiene_una_sola_fecha():
 
 
 def test_repeticion_semanal():
-    juntada = Juntada(2, "15/09/2026", "Fútbol", "20:00", "22:00", [1], ahora=AHORA,
-                      recurrencia=Recurrencia("semanal", "06/10/2026"))
+    juntada = Juntada(
+        2, "15/09/2026", "Fútbol", "20:00", "22:00", [1], ahora=AHORA, recurrencia=Recurrencia("semanal", "06/10/2026")
+    )
     assert juntada.fechas == [date(2026, 9, 15), date(2026, 9, 22), date(2026, 9, 29), date(2026, 10, 6)]
 
 
@@ -45,8 +46,16 @@ def test_repeticion_hasta_un_anio_es_valida():
 
 def test_repeticion_de_mas_de_un_anio_es_invalida():
     with pytest.raises(ValueError) as error:
-        Juntada(2, "15/09/2026", "Fútbol", "20:00", "22:00", [1], ahora=AHORA,
-                recurrencia=Recurrencia("semanal", "16/09/2027"))
+        Juntada(
+            2,
+            "15/09/2026",
+            "Fútbol",
+            "20:00",
+            "22:00",
+            [1],
+            ahora=AHORA,
+            recurrencia=Recurrencia("semanal", "16/09/2027"),
+        )
     assert str(error.value) == "La juntada se puede repetir hasta un año después de la primera fecha"
 
 

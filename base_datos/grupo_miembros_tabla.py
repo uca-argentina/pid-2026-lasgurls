@@ -3,8 +3,9 @@ from base_datos.usuario_tabla import Base
 
 
 class GrupoMiembrosTabla(Base):
-    __tablename__="grupo_miembros"
+    __tablename__ = "grupo_miembros"
 
-    id=Column(Integer,primary_key=True)
-    grupoID=Column(Integer,ForeignKey("grupos.id"),nullable=False)
-    usuarioID=Column(Integer,ForeignKey("usuarios.id"),nullable=False)
+    # El primer argumento de Column es el nombre real de la columna en la base (se dejó como estaba).
+    id = Column(Integer, primary_key=True)
+    grupo_id = Column("grupoID", Integer, ForeignKey("grupos.id"), nullable=False)
+    usuario_id = Column("usuarioID", Integer, ForeignKey("usuarios.id"), nullable=False)

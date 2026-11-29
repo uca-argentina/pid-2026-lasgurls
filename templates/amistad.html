@@ -42,8 +42,8 @@
           </div>
           {% if persona.id in amigos_ids %}
           <a href="{{ url_for('mostrar_nueva_juntada', invitado=persona.id) }}" class="boton-secundario">Crear juntada</a>
-          {% elif persona.id != session["usuarioID"] %}
-          <form method="POST" action="{{ url_for('enviar_solicitud', receptorID=persona.id) }}">
+          {% elif persona.id != usuario_actual.id %}
+          <form method="POST" action="{{ url_for('enviar_solicitud', receptor_id=persona.id) }}">
             <button type="submit" class="boton-secundario">Enviar solicitud</button>
           </form>
           {% endif %}
@@ -65,10 +65,10 @@
             <span class="fila-detalle">{{ item.emisor.email }}</span>
           </div>
           <div class="fila-acciones">
-            <form method="POST" action="{{ url_for('aceptar_solicitud', solicitudID=item.solicitud.id) }}">
+            <form method="POST" action="{{ url_for('aceptar_solicitud', solicitud_id=item.solicitud.id) }}">
               <button type="submit" class="boton-principal">Aceptar</button>
             </form>
-            <form method="POST" action="{{ url_for('rechazar_solicitud', solicitudID=item.solicitud.id) }}">
+            <form method="POST" action="{{ url_for('rechazar_solicitud', solicitud_id=item.solicitud.id) }}">
               <button type="submit" class="boton-neutro boton-rechazar">Rechazar</button>
             </form>
           </div>
@@ -98,7 +98,7 @@
               <form method="dialog">
                 <button class="boton-neutro">Cancelar</button>
               </form>
-              <form method="POST" action="{{ url_for('eliminar_amigo', amigoID=amigo.id) }}">
+              <form method="POST" action="{{ url_for('eliminar_amigo', amigo_id=amigo.id) }}">
                 <button type="submit" class="boton-peligro">Eliminar</button>
               </form>
             </div>
@@ -112,7 +112,7 @@
     <div class="seccion">
       <div class="seccion-encabezado">
         <h3 class="titulo-seccion">Mis grupos</h3>
-        <a href="{{ url_for('mostrarNuevoGrupo') }}" class="boton-secundario">Nuevo grupo</a>
+        <a href="{{ url_for('mostrar_nuevo_grupo') }}" class="boton-secundario">Nuevo grupo</a>
       </div>
       <ul class="lista">
         {% for grupo,miembros in grupos %}
@@ -134,7 +134,7 @@
               <form method="dialog">
                 <button class="boton-neutro">Cancelar</button>
               </form>
-              <form method="POST" action="{{ url_for('borrarGrupoPropio', grupoID=grupo.id) }}">
+              <form method="POST" action="{{ url_for('borrar_grupo_propio', grupo_id=grupo.id) }}">
                 <button type="submit" class="boton-peligro">Borrar</button>
               </form>
             </div>

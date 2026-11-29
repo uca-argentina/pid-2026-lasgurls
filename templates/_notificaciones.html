@@ -78,11 +78,11 @@
           <span class="notificacion-detalle">{{ item.emisor.email }}</span>
         </p>
         <div class="notificacion-acciones">
-          <form method="POST" action="{{ url_for('aceptar_solicitud', solicitudID=item.solicitud.id) }}">
+          <form method="POST" action="{{ url_for('aceptar_solicitud', solicitud_id=item.solicitud.id) }}">
             <input type="hidden" name="volver" value="">
             <button type="submit" class="boton-principal boton-chico">Aceptar</button>
           </form>
-          <form method="POST" action="{{ url_for('rechazar_solicitud', solicitudID=item.solicitud.id) }}">
+          <form method="POST" action="{{ url_for('rechazar_solicitud', solicitud_id=item.solicitud.id) }}">
             <input type="hidden" name="volver" value="">
             <button type="submit" class="boton-neutro boton-rechazar boton-chico">Rechazar</button>
           </form>

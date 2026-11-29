@@ -1,40 +1,46 @@
 from datetime import datetime
-from dominio.modulo_utilidades.parseo_hora_fecha import parsear_fecha, parsear_hora
-from dominio.modulo_utilidades.validador_de_tipo_evento import ValidadorDetipoEvento
+from dominio.modulo_utilidades.parseo_hora_fecha import parsear_horario
+from dominio.modulo_utilidades.validaciones_evento import (
+    validar_evento,
+    validar_que_no_empiece_en_el_pasado,
+    validar_que_pueda_mostrar_detalle,
+)
 from dominio.ubicacion import Ubicacion
 
 
 class Agenda:
-    def __init__(self, usuario_id, fecha, titulo_reunion, hora_inicio, hora_fin, ahora=None, categoria_id=None, visibilidad="ocupado", comparte_detalles=True, ubicacion=""):
+    """Evento personal de un usuario (no tiene invitados)."""
+
+    def __init__(
+        self,
+        usuario_id,
+        fecha,
+        titulo,
+        hora_inicio,
+        hora_fin,
+        ahora=None,
+        categoria_id=None,
+        visibilidad="ocupado",
+        comparte_detalles=True,
+        ubicacion="",
+    ):
         self.usuario_id = usuario_id
         self.categoria_id = categoria_id
-        self.fecha = parsear_fecha(fecha)
-        self.hora_inicio = parsear_hora(hora_inicio, "hora de inicio")
-        self.hora_fin = parsear_hora(hora_fin, "hora de finalización")
-        self.titulo_reunion = titulo_reunion
-        self.visibilidad=visibilidad
-        self.ubicacion=Ubicacion(ubicacion).texto
+        self.fecha, self.hora_inicio, self.hora_fin = parsear_horario(fecha, hora_inicio, hora_fin)
+        self.titulo = titulo
+        self.visibilidad = visibilidad
+        self.ubicacion = Ubicacion(ubicacion).texto
 
-        self.validar_agenda()
-        ValidadorDetipoEvento().validar_que_pueda_mostrar_detalle(self.visibilidad, comparte_detalles)
-        ValidadorDetipoEvento().validar_que_no_empiece_en_el_pasado(self.fecha, self.hora_inicio, ahora or datetime.now(), "El evento")
+        validar_evento(self.fecha, self.hora_inicio, self.hora_fin, self.titulo, self.usuario_id, self.visibilidad)
+        validar_que_pueda_mostrar_detalle(self.visibilidad, comparte_detalles)
+        validar_que_no_empiece_en_el_pasado(self.fecha, self.hora_inicio, ahora or datetime.now(), "El evento")
 
-    def validar_agenda(self):
-        ValidadorDetipoEvento().validar(
-            fecha=self.fecha,
-            hora_inicio=self.hora_inicio,
-            hora_fin=self.hora_fin,
-            titulo=self.titulo_reunion,
-            responsable=self.usuario_id,
-            visibilidad=self.visibilidad,
-    )
-
-    def registrar_agenda(self):
+    def a_diccionario(self):
         return {
-            "usuario": self.usuario_id,
-            "titulo_reunion": self.titulo_reunion,
+            "usuario_id": self.usuario_id,
+            "titulo": self.titulo,
             "fecha": self.fecha.isoformat(),
             "hora_inicio": self.hora_inicio.isoformat(),
             "hora_fin": self.hora_fin.isoformat(),
-            "visibilidad":self.visibilidad,
+            "visibilidad": self.visibilidad,
         }

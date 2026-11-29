@@ -15,7 +15,8 @@
     if (fin.getDate() !== partes[2]) fin.setDate(0);
 
     var horario = desde && hasta ? " de " + desde + " a " + hasta : "";
-    bloque.querySelector("[data-repeticion-titulo]").textContent = "Se repite todos los " + DIAS[dia.getDay()] + horario;
+    bloque.querySelector("[data-repeticion-titulo]").textContent =
+      "Se repite todos los " + DIAS[dia.getDay()] + horario;
     bloque.querySelector("[data-repeticion-detalle]").textContent = "Hasta el " + fin.toLocaleDateString("es-AR");
   }
 

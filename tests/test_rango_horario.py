@@ -9,6 +9,7 @@ def test_evento_del_mismo_dia():
     assert fin == datetime(2026, 9, 25, 21, 0)
     assert not termina_al_dia_siguiente(date(2026, 9, 25), time(18, 0), time(21, 0))
 
+
 def test_evento_que_termina_al_dia_siguiente():
     inicio, fin = rango_del_evento(date(2026, 9, 25), time(23, 0), time(3, 0))
 
@@ -16,11 +17,13 @@ def test_evento_que_termina_al_dia_siguiente():
     assert fin == datetime(2026, 9, 26, 3, 0)
     assert termina_al_dia_siguiente(date(2026, 9, 25), time(23, 0), time(3, 0))
 
+
 def test_evento_que_termina_justo_a_medianoche_no_pasa_al_dia_siguiente():
     inicio, fin = rango_del_evento(date(2026, 9, 25), time(20, 0), time(0, 0))
 
     assert fin == datetime(2026, 9, 26, 0, 0)
     assert not termina_al_dia_siguiente(date(2026, 9, 25), time(20, 0), time(0, 0))
+
 
 def test_ya_empezo():
     ahora = datetime(2026, 9, 25, 18, 0)

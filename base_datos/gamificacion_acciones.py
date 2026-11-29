@@ -105,12 +105,16 @@ def historiales(usuarios_ids, ahora):
             cumplio = usuario_id in presentes_de_juntada
             if fin > ahora and not cumplio:
                 continue
-            historial.append({
-                "inicio": inicio,
-                "cumplio": cumplio,
-                "organizada": organizada,
-                "companeros": [(otro_id, nombre) for otro_id, nombre in presentes_de_juntada.items() if otro_id != usuario_id],
-            })
+            historial.append(
+                {
+                    "inicio": inicio,
+                    "cumplio": cumplio,
+                    "organizada": organizada,
+                    "companeros": [
+                        (otro_id, nombre) for otro_id, nombre in presentes_de_juntada.items() if otro_id != usuario_id
+                    ],
+                }
+            )
         historial.sort(key=lambda item: item["inicio"])
         resultado[usuario_id] = historial
     return resultado

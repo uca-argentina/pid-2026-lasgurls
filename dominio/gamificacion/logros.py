@@ -50,11 +50,14 @@ class Logros:
         return {desbloqueo["clave"] for desbloqueo in DESBLOQUEOS if self._valor(desbloqueo) >= desbloqueo["meta"]}
 
     def progreso(self):
-        return [{
-            **desbloqueo,
-            "logrado": self._valor(desbloqueo) >= desbloqueo["meta"],
-            "avance": min(self._valor(desbloqueo), desbloqueo["meta"]),
-        } for desbloqueo in DESBLOQUEOS]
+        return [
+            {
+                **desbloqueo,
+                "logrado": self._valor(desbloqueo) >= desbloqueo["meta"],
+                "avance": min(self._valor(desbloqueo), desbloqueo["meta"]),
+            }
+            for desbloqueo in DESBLOQUEOS
+        ]
 
     def proximo(self):
         for desbloqueo in self.progreso():

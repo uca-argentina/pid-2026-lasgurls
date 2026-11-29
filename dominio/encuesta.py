@@ -1,6 +1,6 @@
 from datetime import datetime
-from dominio.modulo_utilidades.parseo_hora_fecha import parsear_fecha, parsear_hora
-from dominio.modulo_utilidades.validador_de_tipo_evento import ValidadorDetipoEvento
+from dominio.modulo_utilidades.parseo_hora_fecha import parsear_horario
+from dominio.modulo_utilidades.validaciones_evento import validar_horario_distinto, validar_que_no_empiece_en_el_pasado
 from dominio.ubicacion import Ubicacion
 from dominio.juntada.recurrencia import Recurrencia, un_anio_despues
 
@@ -11,14 +11,14 @@ CERRADA = "cerrada"
 
 
 class OpcionEncuesta:
+    """Una fecha y horario posible para la juntada."""
+
     def __init__(self, fecha, hora_inicio, hora_fin, ahora=None):
-        self.fecha = parsear_fecha(fecha)
-        self.hora_inicio = parsear_hora(hora_inicio, "hora de inicio")
-        self.hora_fin = parsear_hora(hora_fin, "hora de finalización")
-        if self.hora_inicio == self.hora_fin:
-            raise ValueError("La hora de inicio y la de finalización no pueden ser iguales")
-        ValidadorDetipoEvento().validar_que_no_empiece_en_el_pasado(
-            self.fecha, self.hora_inicio, ahora or datetime.now(), "Una opción de la encuesta")
+        self.fecha, self.hora_inicio, self.hora_fin = parsear_horario(fecha, hora_inicio, hora_fin)
+        validar_horario_distinto(self.hora_inicio, self.hora_fin)
+        validar_que_no_empiece_en_el_pasado(
+            self.fecha, self.hora_inicio, ahora or datetime.now(), "Una opción de la encuesta"
+        )
 
     @classmethod
     def desde_datos(cls, fecha, hora_inicio, hora_fin):
@@ -32,44 +32,52 @@ class OpcionEncuesta:
 
 
 class Encuesta:
-    def __init__(self, organizador, titulo, opciones, invitados, ahora=None, ubicacion="", repeticion=None):
+    """Encuesta de fecha: el organizador propone opciones, los invitados votan y al confirmar se crea la juntada.
+
+    Las opciones se identifican por su índice en la lista self.opciones.
+    """
+
+    def __init__(self, organizador_id, titulo, opciones, invitados_ids, ahora=None, ubicacion="", repeticion=None):
         """opciones: lista de tuplas (fecha "DD/MM/AAAA", hora_inicio "HH:MM", hora_fin "HH:MM")."""
-        if not organizador:
+        if not organizador_id:
             raise ValueError("El campo organizador no puede estar vacío")
         if not titulo or not titulo.strip():
             raise ValueError("El campo título no puede estar vacío")
-        self.organizador = organizador
+        self.organizador_id = organizador_id
         self.titulo = titulo.strip()
-        self.invitados = self._validar_invitados(organizador, invitados)
+        self.invitados_ids = self._validar_invitados(organizador_id, invitados_ids)
         self.opciones = self._validar_opciones(opciones, ahora)
         self.ubicacion = Ubicacion(ubicacion).texto
         if repeticion not in (None, "semanal"):
             raise ValueError("La encuesta solo se puede repetir todas las semanas")
         self.repeticion = repeticion
-        self.votos = {}  # usuario -> set de índices de opciones
+        self.votos = {}  # usuario_id -> set de índices de opciones
         self.estado = ABIERTA
         self.opcion_confirmada = None
 
     @classmethod
-    def desde_datos(cls, organizador, titulo, opciones, invitados, votos, estado, ubicacion="", repeticion=None):
-        """Reconstruye una encuesta ya guardada (opciones: lista de OpcionEncuesta; votos: {usuario: {índices}})."""
+    def desde_datos(cls, organizador_id, titulo, opciones, invitados_ids, votos, estado, ubicacion="", repeticion=None):
+        """Reconstruye una encuesta ya guardada (opciones: lista de OpcionEncuesta; votos: {usuario_id: {índices}})."""
         encuesta = cls.__new__(cls)
-        encuesta.organizador, encuesta.titulo = organizador, titulo
-        encuesta.invitados, encuesta.opciones = list(invitados), list(opciones)
-        encuesta.votos, encuesta.estado = {u: set(i) for u, i in votos.items()}, estado
+        encuesta.organizador_id = organizador_id
+        encuesta.titulo = titulo
+        encuesta.invitados_ids = list(invitados_ids)
+        encuesta.opciones = list(opciones)
+        encuesta.votos = {usuario_id: set(indices) for usuario_id, indices in votos.items()}
+        encuesta.estado = estado
         encuesta.opcion_confirmada = None
         encuesta.ubicacion = ubicacion or ""
         encuesta.repeticion = repeticion
         return encuesta
 
     @staticmethod
-    def _validar_invitados(organizador, invitados):
-        invitados = list(dict.fromkeys(invitados or []))
-        if not invitados:
+    def _validar_invitados(organizador_id, invitados_ids):
+        invitados_ids = list(dict.fromkeys(invitados_ids or []))
+        if not invitados_ids:
             raise ValueError("La encuesta debe tener al menos un invitado")
-        if organizador in invitados:
+        if organizador_id in invitados_ids:
             raise ValueError("El organizador no puede invitarse a sí mismo")
-        return invitados
+        return invitados_ids
 
     @staticmethod
     def _validar_opciones(opciones, ahora):
@@ -79,8 +87,8 @@ class Encuesta:
         if len(opciones) > MAXIMO_OPCIONES:
             raise ValueError(f"La encuesta puede tener como máximo {MAXIMO_OPCIONES} opciones")
         ahora = ahora or datetime.now()
-        creadas = [OpcionEncuesta(f, hi, hf, ahora) for f, hi, hf in opciones]
-        if len({o.clave() for o in creadas}) != len(creadas):
+        creadas = [OpcionEncuesta(fecha, hora_inicio, hora_fin, ahora) for fecha, hora_inicio, hora_fin in opciones]
+        if len({opcion.clave() for opcion in creadas}) != len(creadas):
             raise ValueError("Hay opciones repetidas en la encuesta")
         return creadas
 
@@ -88,23 +96,33 @@ class Encuesta:
         if self.estado != ABIERTA:
             raise ValueError("La encuesta ya está cerrada")
 
-    def votar(self, usuario, indices_de_opciones):
+    def _validar_organizador(self, usuario_id):
+        if usuario_id != self.organizador_id:
+            raise ValueError("Solo el organizador puede hacer esto")
+
+    def participa(self, usuario_id):
+        return usuario_id == self.organizador_id or usuario_id in self.invitados_ids
+
+    def participantes_ids(self):
+        return [self.organizador_id] + self.invitados_ids
+
+    def votar(self, usuario_id, indices_de_opciones):
         """Reemplaza el voto anterior del usuario por las opciones indicadas."""
         self._validar_abierta()
-        if usuario != self.organizador and usuario not in self.invitados:
+        if not self.participa(usuario_id):
             raise ValueError("Solo el organizador y los invitados pueden votar")
         indices = set(indices_de_opciones or [])
         if not indices:
             raise ValueError("Tenés que elegir al menos una opción")
-        if any(i < 0 or i >= len(self.opciones) for i in indices):
+        if any(indice < 0 or indice >= len(self.opciones) for indice in indices):
             raise ValueError("Opción inexistente")
-        self.votos[usuario] = indices
+        self.votos[usuario_id] = indices
 
     def cantidad_de_votos(self, indice):
         return sum(1 for marcadas in self.votos.values() if indice in marcadas)
 
     def resultados(self):
-        return [self.cantidad_de_votos(i) for i in range(len(self.opciones))]
+        return [self.cantidad_de_votos(indice) for indice in range(len(self.opciones))]
 
     def opciones_ganadoras(self):
         """Índices de las opciones más votadas (varias si hay empate; vacío si nadie votó)."""
@@ -112,16 +130,16 @@ class Encuesta:
         maximo = max(resultados)
         if maximo == 0:
             return []
-        return [i for i, v in enumerate(resultados) if v == maximo]
+        return [indice for indice, votos in enumerate(resultados) if votos == maximo]
 
-    def cerrar(self, usuario):
-        self._validar_organizador(usuario)
+    def cerrar(self, usuario_id):
+        self._validar_organizador(usuario_id)
         self._validar_abierta()
         self.estado = CERRADA
 
-    def confirmar(self, usuario, indice):
+    def confirmar(self, usuario_id, indice):
         """Cierra la encuesta eligiendo una opción entre las más votadas. Devuelve la OpcionEncuesta."""
-        self._validar_organizador(usuario)
+        self._validar_organizador(usuario_id)
         self._validar_abierta()
         ganadoras = self.opciones_ganadoras()
         if not ganadoras:
@@ -136,7 +154,3 @@ class Encuesta:
         if self.repeticion is None:
             return None
         return Recurrencia(self.repeticion, un_anio_despues(opcion.fecha).strftime("%d/%m/%Y"))
-
-    def _validar_organizador(self, usuario):
-        if usuario != self.organizador:
-            raise ValueError("Solo el organizador puede hacer esto")

@@ -24,7 +24,8 @@
     var fecha = campo.dataset.noPasado && campo.form.elements[campo.dataset.noPasado];
     var ahora = new Date();
     ahora.setSeconds(0, 0);
-    if (fecha && fecha.value && campo.value && new Date(fecha.value + "T" + campo.value) < ahora) mensaje = "Ese horario ya pasó.";
+    if (fecha && fecha.value && campo.value && new Date(fecha.value + "T" + campo.value) < ahora)
+      mensaje = "Ese horario ya pasó.";
     campo.setCustomValidity(mensaje);
   }
 
@@ -66,7 +67,11 @@
     validando = true;
     var conError = [];
     formulario.querySelectorAll("input, select, textarea").forEach(function (campo) {
-      if (!campo.willValidate) return;
+      if (!campo.willValidate) {
+        // Un campo desactivado u oculto ya no se valida: si tenía un error de antes, se lo saca
+        if (campo.hasAttribute("aria-invalid")) marcar(campo, campo.id || campo.name, "");
+        return;
+      }
       aplicarReglasPropias(campo);
       var valido = campo.checkValidity();
       marcar(campo, campo.id || campo.name, valido ? "" : mensajeDe(campo));
@@ -87,26 +92,34 @@
     formulario.noValidate = true;
   });
 
-  document.addEventListener("submit", function (evento) {
-    var formulario = evento.target;
-    if (formulario.method === "dialog") return;
-    formulario.dataset.intentado = "";
-    var conError = validar(formulario);
-    if (!conError.length) return;
-    evento.preventDefault();
-    evento.stopImmediatePropagation();
-    conError[0].focus({ preventScroll: true });
-    conError[0].scrollIntoView({ block: "center", behavior: "smooth" });
-  }, true);
+  document.addEventListener(
+    "submit",
+    function (evento) {
+      var formulario = evento.target;
+      if (formulario.method === "dialog") return;
+      formulario.dataset.intentado = "";
+      var conError = validar(formulario);
+      if (!conError.length) return;
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      conError[0].focus({ preventScroll: true });
+      conError[0].scrollIntoView({ block: "center", behavior: "smooth" });
+    },
+    true
+  );
 
-  document.addEventListener("invalid", function (evento) {
-    var formulario = evento.target.form;
-    evento.preventDefault();
-    if (!formulario || validando) return;
-    formulario.dataset.intentado = "";
-    var conError = validar(formulario);
-    if (conError[0] === evento.target) conError[0].focus();
-  }, true);
+  document.addEventListener(
+    "invalid",
+    function (evento) {
+      var formulario = evento.target.form;
+      evento.preventDefault();
+      if (!formulario || validando) return;
+      formulario.dataset.intentado = "";
+      var conError = validar(formulario);
+      if (conError[0] === evento.target) conError[0].focus();
+    },
+    true
+  );
 
   function revalidar(evento) {
     var formulario = evento.target.form;

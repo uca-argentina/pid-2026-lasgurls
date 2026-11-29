@@ -7,22 +7,22 @@ AHORA = datetime(2026, 9, 1, 12, 0)
 
 def test_creacion_correcta_de_juntada():
     datos = Juntada(2, "15/09/2026", "Juntada de Estudio", "18:00", "21:00", [1, 3, 5], ahora=AHORA)
-    resultado = datos.registrar_juntada()
+    resultado = datos.a_diccionario()
 
     assert resultado == {
-        "organizador": 2,
-        "titulo_juntada": "Juntada de Estudio",
+        "organizador_id": 2,
+        "titulo": "Juntada de Estudio",
         "fecha": "2026-09-15",
         "hora_inicio": "18:00:00",
         "hora_fin": "21:00:00",
-        "amigos_invitados": [1, 3, 5],
+        "invitados_ids": [1, 3, 5],
         "visibilidad": "ocupado",
     }
 
 
 def test_juntada_que_termina_al_dia_siguiente_es_valida():
     juntada = Juntada(2, "15/09/2026", "Fiesta", "23:00", "03:00", [1, 3, 5], ahora=AHORA)
-    resultado = juntada.registrar_juntada()
+    resultado = juntada.a_diccionario()
 
     assert resultado["hora_inicio"] == "23:00:00"
     assert resultado["hora_fin"] == "03:00:00"
@@ -58,7 +58,7 @@ def test_organizador_vacio_es_invalido():
     assert str(error.value) == "El campo responsable no puede estar vacío"
 
 
-def test_amigos_invitados_vacio_es_invalido():
+def test_invitados_vacio_es_invalido():
     with pytest.raises(ValueError) as error:
         Juntada(2, "15/09/2026", "Juntada", "18:00", "21:00", [], ahora=AHORA)
     assert str(error.value) == "La juntada debe tener al menos un invitado"
@@ -85,50 +85,57 @@ def test_juntada_de_hoy_en_una_hora_que_ya_paso_es_invalida():
 def test_juntada_de_hoy_mas_tarde_es_valida():
     juntada = Juntada(2, "01/09/2026", "Juntada", "12:00", "13:00", [1], ahora=datetime(2026, 9, 1, 12, 0, 45))
 
-    assert juntada.registrar_juntada()["hora_inicio"] == "12:00:00"
+    assert juntada.a_diccionario()["hora_inicio"] == "12:00:00"
 
 
 def test_visibilidad_invalido():
     with pytest.raises(ValueError) as error:
         Juntada(
-            organizador= 2,
+            organizador_id=2,
             fecha="15/09/2026",
-            titulo_juntada="Juntada",
+            titulo="Juntada",
             hora_inicio="18:00",
             hora_fin="21:00",
-            amigos_invitados=[1, 3, 5],
+            invitados_ids=[1, 3, 5],
             visibilidad="secreto",
             ahora=AHORA,
         )
     assert str(error.value) == "La visibilidad tiene que ser: detalle, ocupado u oculto"
-    
+
+
 def test_visibilidad_cambia_a_detalle():
-        datos=Juntada(
-            organizador= 2,
-            fecha="15/09/2026",
-            titulo_juntada="Juntada",
-            hora_inicio="18:00",
-            hora_fin="21:00",
-            amigos_invitados=[1, 3, 5],
-            visibilidad="detalle",
-            ahora=AHORA,
-        )
-        assert datos.registrar_juntada()["visibilidad"] == "detalle"
+    datos = Juntada(
+        organizador_id=2,
+        fecha="15/09/2026",
+        titulo="Juntada",
+        hora_inicio="18:00",
+        hora_fin="21:00",
+        invitados_ids=[1, 3, 5],
+        visibilidad="detalle",
+        ahora=AHORA,
+    )
+    assert datos.a_diccionario()["visibilidad"] == "detalle"
 
 
 def test_no_puede_mostrar_el_titulo_sin_compartir_detalles():
     with pytest.raises(ValueError) as error:
-        Juntada(2, "01/09/2026", "Asado", "13:00", "17:00", [1], ahora=AHORA, visibilidad="detalle", comparte_detalles=False)
+        Juntada(
+            2, "01/09/2026", "Asado", "13:00", "17:00", [1], ahora=AHORA, visibilidad="detalle", comparte_detalles=False
+        )
     assert str(error.value) == "Para mostrar el título activá «Compartir detalles» en Mi perfil"
 
 
 def test_sin_compartir_detalles_puede_mostrar_solo_ocupado():
-    juntada = Juntada(2, "01/09/2026", "Asado", "13:00", "17:00", [1], ahora=AHORA, visibilidad="ocupado", comparte_detalles=False)
+    juntada = Juntada(
+        2, "01/09/2026", "Asado", "13:00", "17:00", [1], ahora=AHORA, visibilidad="ocupado", comparte_detalles=False
+    )
 
-    assert juntada.registrar_juntada()["visibilidad"] == "ocupado"
+    assert juntada.a_diccionario()["visibilidad"] == "ocupado"
 
 
 def test_juntada_oculta_es_valida_aunque_no_comparta_detalles():
-    juntada = Juntada(2, "01/09/2026", "Sorpresa", "13:00", "17:00", [1], ahora=AHORA, visibilidad="oculto", comparte_detalles=False)
+    juntada = Juntada(
+        2, "01/09/2026", "Sorpresa", "13:00", "17:00", [1], ahora=AHORA, visibilidad="oculto", comparte_detalles=False
+    )
 
-    assert juntada.registrar_juntada()["visibilidad"] == "oculto"
+    assert juntada.a_diccionario()["visibilidad"] == "oculto"
