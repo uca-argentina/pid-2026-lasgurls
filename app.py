@@ -21,8 +21,8 @@ import unicodedata
 from datetime import date, datetime, time, timedelta
 from functools import wraps
 
-os.environ.setdefault("TZ", "America/Argentina/Buenos_Aires")
 if hasattr(modulo_tiempo, "tzset"):
+    os.environ.setdefault("TZ", "America/Argentina/Buenos_Aires")
     modulo_tiempo.tzset()
 
 from flask import Flask, request, render_template, session, redirect, url_for, g, flash
