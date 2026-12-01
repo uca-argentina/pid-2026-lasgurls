@@ -241,5 +241,9 @@ git switch -c parcial-nombre
 git add .
 git commit -m "Parcial: descripción corta de lo que hiciste"
 
+## subir al git:
+git push -u origin parcial-nombre    # la primera vez
+git push                             # las siguientes
+
 ## correr los tests:
 pytest -q
