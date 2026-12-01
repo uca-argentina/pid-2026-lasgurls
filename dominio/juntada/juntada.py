@@ -1,53 +1,60 @@
 from datetime import datetime
-from dominio.modulo_utilidades.parseo_hora_fecha import parsear_fecha, parsear_hora
-from dominio.modulo_utilidades.validador_de_tipo_evento import ValidadorDetipoEvento
+from dominio.modulo_utilidades.parseo_hora_fecha import parsear_horario
+from dominio.modulo_utilidades.validaciones_evento import (
+    validar_evento,
+    validar_que_no_empiece_en_el_pasado,
+    validar_que_pueda_mostrar_detalle,
+)
 from dominio.ubicacion import Ubicacion
 
 
 class Juntada:
-    def __init__(self, organizador, fecha, titulo_juntada, hora_inicio, hora_fin, amigos_invitados, ahora=None, categoria_id=None, visibilidad="ocupado", comparte_detalles=True, recurrencia=None, ubicacion=""):
-        self.organizador = organizador
-        self.categoria_id = categoria_id
-        self.fecha = parsear_fecha(fecha)
-        self.hora_inicio = parsear_hora(hora_inicio, "hora de inicio")
-        self.hora_fin = parsear_hora(hora_fin, "hora de finalización")
-        self.titulo_juntada = titulo_juntada
-        self.amigos_invitados = amigos_invitados
-        self.visibilidad= visibilidad
-        self.ubicacion=Ubicacion(ubicacion).texto
+    """Encuentro que organiza un usuario e invita a sus amigos. Si tiene recurrencia, se repite en varias fechas."""
 
-        self.validar_juntada()
-        self.validar_amigos_invitados()
-        ValidadorDetipoEvento().validar_que_pueda_mostrar_detalle(self.visibilidad, comparte_detalles)
-        ValidadorDetipoEvento().validar_que_no_empiece_en_el_pasado(self.fecha, self.hora_inicio, ahora or datetime.now(), "La juntada")
+    def __init__(
+        self,
+        organizador_id,
+        fecha,
+        titulo,
+        hora_inicio,
+        hora_fin,
+        invitados_ids,
+        ahora=None,
+        categoria_id=None,
+        visibilidad="ocupado",
+        comparte_detalles=True,
+        recurrencia=None,
+        ubicacion="",
+    ):
+        self.organizador_id = organizador_id
+        self.categoria_id = categoria_id
+        self.fecha, self.hora_inicio, self.hora_fin = parsear_horario(fecha, hora_inicio, hora_fin)
+        self.titulo = titulo
+        self.invitados_ids = invitados_ids
+        self.visibilidad = visibilidad
+        self.ubicacion = Ubicacion(ubicacion).texto
+
+        validar_evento(self.fecha, self.hora_inicio, self.hora_fin, self.titulo, self.organizador_id, self.visibilidad)
+        self.validar_invitados()
+        validar_que_pueda_mostrar_detalle(self.visibilidad, comparte_detalles)
+        validar_que_no_empiece_en_el_pasado(self.fecha, self.hora_inicio, ahora or datetime.now(), "La juntada")
 
         self.recurrencia = recurrencia
         self.fechas = recurrencia.fechas_desde(self.fecha) if recurrencia else [self.fecha]
 
-    def validar_juntada(self):
-        ValidadorDetipoEvento().validar(
-            fecha=self.fecha,
-            hora_inicio=self.hora_inicio,
-            hora_fin=self.hora_fin,
-            titulo=self.titulo_juntada,
-            responsable=self.organizador,
-            visibilidad=self.visibilidad,
-        )
-
-    def validar_amigos_invitados(self):
-        if not self.amigos_invitados:
+    def validar_invitados(self):
+        if not self.invitados_ids:
             raise ValueError("La juntada debe tener al menos un invitado")
-
-        if self.organizador in self.amigos_invitados:
+        if self.organizador_id in self.invitados_ids:
             raise ValueError("El organizador no puede invitarse a sí mismo")
 
-    def registrar_juntada(self):
+    def a_diccionario(self):
         return {
-            "organizador": self.organizador,
-            "titulo_juntada": self.titulo_juntada,
+            "organizador_id": self.organizador_id,
+            "titulo": self.titulo,
             "fecha": self.fecha.isoformat(),
             "hora_inicio": self.hora_inicio.isoformat(),
             "hora_fin": self.hora_fin.isoformat(),
-            "amigos_invitados": self.amigos_invitados,
+            "invitados_ids": self.invitados_ids,
             "visibilidad": self.visibilidad,
         }

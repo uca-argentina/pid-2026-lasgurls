@@ -6,48 +6,59 @@ from base_datos.juntada_invitados_tabla import JuntadaInvitadosTabla
 from base_datos.usuario_tabla import UsuarioTabla
 from base_datos.notificacion_acciones import notificar, nombre_de_usuario, participantes, resaltar
 
+LARGO_DEL_RESUMEN = 80
 
-def guardar(comentario,ahora):
+
+def guardar(comentario, ahora):
+    """Guarda el comentario y avisa al resto de los participantes. Devuelve False si el usuario no puede comentar."""
     with Session() as sesion:
-        if not puedeComentar(sesion,comentario.juntadaID,comentario.usuarioID):
+        if not _puede_comentar(sesion, comentario.juntada_id, comentario.usuario_id):
             return False
-        fila=ComentarioTabla(
-            juntadaID=comentario.juntadaID,
-            usuarioID=comentario.usuarioID,
-            texto=comentario.texto,
-            fechaHora=ahora
+        sesion.add(
+            ComentarioTabla(
+                juntada_id=comentario.juntada_id,
+                usuario_id=comentario.usuario_id,
+                texto=comentario.texto,
+                fecha_hora=ahora,
+            )
         )
-        sesion.add(fila)
-        juntada=sesion.get(JuntadaTabla,comentario.juntadaID)
-        destinatarios=[usuarioID for usuarioID in participantes(sesion,juntada) if usuarioID!=comentario.usuarioID]
-        resumen=comentario.texto.replace("*","")
-        resumen=resumen if len(resumen)<=80 else resumen[:80]+"…"
-        texto=f"{nombre_de_usuario(sesion,comentario.usuarioID)} comentó en {resaltar(juntada.titulo)}: «{resumen}»"
-        notificar(sesion,destinatarios,"comentario",texto,ahora,juntada)
+        juntada = sesion.get(JuntadaTabla, comentario.juntada_id)
+        destinatarios = [
+            usuario_id for usuario_id in participantes(sesion, juntada) if usuario_id != comentario.usuario_id
+        ]
+        resumen = comentario.texto.replace("*", "")
+        if len(resumen) > LARGO_DEL_RESUMEN:
+            resumen = resumen[:LARGO_DEL_RESUMEN] + "…"
+        texto = f"{nombre_de_usuario(sesion, comentario.usuario_id)} comentó en {resaltar(juntada.titulo)}: «{resumen}»"
+        notificar(sesion, destinatarios, "comentario", texto, ahora, juntada)
         sesion.commit()
         return True
 
-def puedeComentar(sesion,juntadaID,usuarioID):
-    juntada=sesion.get(JuntadaTabla,juntadaID)
+
+def _puede_comentar(sesion, juntada_id, usuario_id):
+    """Pueden comentar el organizador y los invitados que no rechazaron."""
+    juntada = sesion.get(JuntadaTabla, juntada_id)
     if juntada is None:
         return False
-    if juntada.organizador_id==usuarioID:
+    if juntada.organizador_id == usuario_id:
         return True
-    consulta=select(JuntadaInvitadosTabla).where(
-        JuntadaInvitadosTabla.juntada_id==juntadaID,
-        JuntadaInvitadosTabla.usuario_id==usuarioID,
-        JuntadaInvitadosTabla.estado!="No"
+    consulta = select(JuntadaInvitadosTabla).where(
+        JuntadaInvitadosTabla.juntada_id == juntada_id,
+        JuntadaInvitadosTabla.usuario_id == usuario_id,
+        JuntadaInvitadosTabla.estado != "No",
     )
     return sesion.scalars(consulta).first() is not None
 
-def obtenerDeJuntadas(juntadasIDs):
-    if not juntadasIDs:
+
+def obtener_de_juntadas(juntadas_ids):
+    """Comentarios de varias juntadas, en orden. Devuelve filas (comentario, nombre_del_autor)."""
+    if not juntadas_ids:
         return []
     with Session() as sesion:
-        consulta=(
-            select(ComentarioTabla,UsuarioTabla.nombre)
-            .join(UsuarioTabla,UsuarioTabla.id==ComentarioTabla.usuarioID)
-            .where(ComentarioTabla.juntadaID.in_(juntadasIDs))
-            .order_by(ComentarioTabla.fechaHora,ComentarioTabla.id)
+        consulta = (
+            select(ComentarioTabla, UsuarioTabla.nombre)
+            .join(UsuarioTabla, UsuarioTabla.id == ComentarioTabla.usuario_id)
+            .where(ComentarioTabla.juntada_id.in_(juntadas_ids))
+            .order_by(ComentarioTabla.fecha_hora, ComentarioTabla.id)
         )
         return sesion.execute(consulta).all()

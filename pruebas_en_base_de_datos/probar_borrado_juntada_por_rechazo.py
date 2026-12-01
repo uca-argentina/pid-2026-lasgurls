@@ -29,12 +29,12 @@ invitado_2_id = buscar_por_email(invitado_2.email).id
 
 try:
     juntada = Juntada(
-        organizador=organizador_id,
+        organizador_id=organizador_id,
         fecha="20/09/2030",
-        titulo_juntada="Prueba de borrado por rechazo",
+        titulo="Prueba de borrado por rechazo",
         hora_inicio="10:00",
         hora_fin="11:00",
-        amigos_invitados=[invitado_1_id, invitado_2_id],
+        invitados_ids=[invitado_1_id, invitado_2_id],
     )
     juntada_id = guardar_juntada(juntada)
     print("Juntada creada con id:", juntada_id)
@@ -52,8 +52,8 @@ try:
     print("\nTodas las verificaciones pasaron correctamente.")
 finally:
     with Session() as sesion:
-        sesion.query(UsuarioTabla).filter(
-            UsuarioTabla.id.in_([organizador_id, invitado_1_id, invitado_2_id])
-        ).delete(synchronize_session=False)
+        sesion.query(UsuarioTabla).filter(UsuarioTabla.id.in_([organizador_id, invitado_1_id, invitado_2_id])).delete(
+            synchronize_session=False
+        )
         sesion.commit()
     print("Usuarios de prueba eliminados.")

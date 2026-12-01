@@ -3,7 +3,6 @@ import pytest
 from dominio.usuario import Usuario
 
 
-
 def test_usuario_valido_se_crea_sin_error():
     usuario = Usuario("test@gmail.com", "Contra123!!", "Test")
     assert usuario.email == "test@gmail.com"
@@ -13,7 +12,6 @@ def test_usuario_valido_se_crea_sin_error():
 def test_password_se_guarda_hasheada_no_en_texto_plano():
     usuario = Usuario("test@gmail.com", "Contra123!!", "Test")
     assert usuario.password != "Contra123!!"
-
 
 
 def test_nombre_vacio_lanza_error():
@@ -26,7 +24,6 @@ def test_nombre_solo_espacios_lanza_error():
     with pytest.raises(ValueError) as error:
         Usuario("test@gmail.com", "Contra123!!", "   ")
     assert str(error.value) == "El nombre no debe estar vacío"
-
 
 
 def test_email_vacio_lanza_error():
@@ -70,11 +67,10 @@ def test_email_sin_punto_en_dominio_lanza_error():
         Usuario("test@gmailcom", "Contra123!!", "Test")
     assert str(error.value) == "El email debe tener un dominio válido como '.com' "
 
+
 def test_email_se_normaliza_a_minusculas():
     usuario = Usuario("Test@Gmail.com", "Contra123!!", "Test")
     assert usuario.email == "test@gmail.com"
-
-
 
 
 def test_password_vacia_lanza_error():
@@ -111,4 +107,3 @@ def test_password_sin_simbolo_lanza_error():
     with pytest.raises(ValueError) as error:
         Usuario("test@gmail.com", "Contra123", "Test")
     assert str(error.value) == "La contraseña debe tener al menos un símbolo"
-

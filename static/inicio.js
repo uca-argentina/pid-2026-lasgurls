@@ -11,15 +11,15 @@
     var minutosVisibles = (24 - primeraHora) * 60;
     var caja = columna.getBoundingClientRect();
     var proporcion = Math.min(Math.max((evento.clientY - caja.top) / caja.height, 0), 1);
-    var minutos = primeraHora * 60 + Math.floor(proporcion * minutosVisibles / MEDIA_HORA) * MEDIA_HORA;
+    var minutos = primeraHora * 60 + Math.floor((proporcion * minutosVisibles) / MEDIA_HORA) * MEDIA_HORA;
     minutos = Math.min(minutos, 24 * 60 - MEDIA_HORA);
     var partes = columna.dataset.fecha.split("-").map(Number);
     return {
       fecha: columna.dataset.fecha,
       hora: dosCifras(Math.floor(minutos / 60)) + ":" + dosCifras(minutos % 60),
       fechaHora: new Date(partes[0], partes[1] - 1, partes[2], Math.floor(minutos / 60), minutos % 60),
-      arriba: (minutos - primeraHora * 60) / minutosVisibles * 100,
-      alto: Math.min(60, 24 * 60 - minutos) / minutosVisibles * 100,
+      arriba: ((minutos - primeraHora * 60) / minutosVisibles) * 100,
+      alto: (Math.min(60, 24 * 60 - minutos) / minutosVisibles) * 100,
     };
   }
 

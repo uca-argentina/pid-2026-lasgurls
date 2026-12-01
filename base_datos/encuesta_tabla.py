@@ -40,6 +40,7 @@ class EncuestaVotoTabla(Base):
     opcion_id = Column(Integer, ForeignKey("encuesta_opciones.id"), nullable=False)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
 
+
 class EncuestaOcultaTabla(Base):
     __tablename__ = "encuestas_ocultas"
 

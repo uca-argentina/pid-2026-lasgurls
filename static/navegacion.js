@@ -4,7 +4,8 @@
   var peticionActual = null;
 
   function resolverLocalmente(url, guardarHistorial) {
-    if (typeof window.navegarLocalmente !== "function" || !window.navegarLocalmente(url, guardarHistorial)) return false;
+    if (typeof window.navegarLocalmente !== "function" || !window.navegarLocalmente(url, guardarHistorial))
+      return false;
     if (peticionActual) peticionActual.abort();
     return true;
   }
@@ -23,7 +24,8 @@
     document.title = documentoNuevo.title;
     var notificacionesActuales = document.querySelector("[data-notificaciones]");
     var notificacionesNuevas = documentoNuevo.querySelector("[data-notificaciones]");
-    if (notificacionesActuales && notificacionesNuevas) notificacionesActuales.innerHTML = notificacionesNuevas.innerHTML;
+    if (notificacionesActuales && notificacionesNuevas)
+      notificacionesActuales.innerHTML = notificacionesNuevas.innerHTML;
     if (guardarHistorial) window.history.pushState({}, "", url);
     document.dispatchEvent(new CustomEvent("contenido-actualizado"));
   }

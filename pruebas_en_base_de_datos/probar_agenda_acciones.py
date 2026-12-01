@@ -1,8 +1,7 @@
-
 from dominio.agenda.agenda import Agenda
 from base_datos.agenda_acciones import guardar, obtener_por_usuario
 
-agenda = Agenda(usuario_id=1, fecha="20/09/2030", titulo_reunion="Prueba de guardado", hora_inicio="10:00", hora_fin="11:00")
+agenda = Agenda(usuario_id=1, fecha="20/09/2030", titulo="Prueba de guardado", hora_inicio="10:00", hora_fin="11:00")
 
 guardar(agenda)
 print("Agenda guardada!")

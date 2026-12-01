@@ -5,25 +5,33 @@ from base_datos.agenda_tabla import AgendaTabla
 from base_datos.juntada_tabla import JuntadaTabla
 from base_datos.juntada_invitados_tabla import JuntadaInvitadosTabla
 from base_datos.usuario_tabla import UsuarioTabla
-from base_datos.solicitud_acciones import obtener_amigos_de_usuario
+from base_datos.solicitud_acciones import obtener_ids_de_amigos
 from dominio.modulo_utilidades.rango_horario import rango_del_evento
 
 
 def obtener_disponibilidad(usuario_solicitante_id, amigos_ids, desde, hasta, excluir_juntada_id=None):
-    if not set(amigos_ids).issubset(obtener_amigos_de_usuario(usuario_solicitante_id)):
+    if not set(amigos_ids).issubset(obtener_ids_de_amigos(usuario_solicitante_id)):
         raise ValueError("Solo podés ver la disponibilidad de tus amigos")
 
     usuarios_ids = [usuario_solicitante_id, *amigos_ids]
     fechas = (desde - timedelta(days=1), hasta)
 
     agenda = select(
-        AgendaTabla.usuario_id, AgendaTabla.fecha, AgendaTabla.hora_inicio, AgendaTabla.hora_fin,
-        AgendaTabla.titulo, AgendaTabla.visibilidad,
+        AgendaTabla.usuario_id,
+        AgendaTabla.fecha,
+        AgendaTabla.hora_inicio,
+        AgendaTabla.hora_fin,
+        AgendaTabla.titulo,
+        AgendaTabla.visibilidad,
     ).where(AgendaTabla.usuario_id.in_(usuarios_ids), AgendaTabla.fecha.between(*fechas))
 
     organizadas = select(
-        JuntadaTabla.organizador_id, JuntadaTabla.fecha, JuntadaTabla.hora_inicio, JuntadaTabla.hora_fin,
-        JuntadaTabla.titulo, JuntadaTabla.visibilidad,
+        JuntadaTabla.organizador_id,
+        JuntadaTabla.fecha,
+        JuntadaTabla.hora_inicio,
+        JuntadaTabla.hora_fin,
+        JuntadaTabla.titulo,
+        JuntadaTabla.visibilidad,
     ).where(
         JuntadaTabla.organizador_id.in_(usuarios_ids),
         JuntadaTabla.fecha.between(*fechas),
@@ -32,8 +40,12 @@ def obtener_disponibilidad(usuario_solicitante_id, amigos_ids, desde, hasta, exc
 
     confirmadas = (
         select(
-            JuntadaInvitadosTabla.usuario_id, JuntadaTabla.fecha, JuntadaTabla.hora_inicio, JuntadaTabla.hora_fin,
-            JuntadaTabla.titulo, JuntadaTabla.visibilidad,
+            JuntadaInvitadosTabla.usuario_id,
+            JuntadaTabla.fecha,
+            JuntadaTabla.hora_inicio,
+            JuntadaTabla.hora_fin,
+            JuntadaTabla.titulo,
+            JuntadaTabla.visibilidad,
         )
         .join(JuntadaTabla, JuntadaTabla.id == JuntadaInvitadosTabla.juntada_id)
         .where(

@@ -15,29 +15,43 @@
   function pedirUbicacion() {
     return new Promise(function (resolver, rechazar) {
       if (!window.isSecureContext || !navigator.geolocation) {
-        rechazar(new Error("Tu navegador no deja usar la ubicación en esta página. Abrí JuntApp desde su dirección https."));
+        rechazar(
+          new Error("Tu navegador no deja usar la ubicación en esta página. Abrí JuntApp desde su dirección https.")
+        );
         return;
       }
-      navigator.geolocation.getCurrentPosition(function (actual) {
-        posicion = actual.coords;
-        resolver(posicion);
-      }, function (problema) {
-        if (modoLocal) {
-          posicion = UBICACION_SIMULADA;
+      navigator.geolocation.getCurrentPosition(
+        function (actual) {
+          posicion = actual.coords;
           resolver(posicion);
-          return;
-        }
-        rechazar(new Error(problema.code === 1
-          ? "Necesitamos tu ubicación para el check-in. Habilitala para JuntApp en la configuración del navegador y recargá la página."
-          : "No pudimos obtener tu ubicación. Revisá que el GPS esté prendido y probá de nuevo."));
-      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+        },
+        function (problema) {
+          if (modoLocal) {
+            posicion = UBICACION_SIMULADA;
+            resolver(posicion);
+            return;
+          }
+          rechazar(
+            new Error(
+              problema.code === 1
+                ? "Necesitamos tu ubicación para el check-in. Habilitala para JuntApp en la configuración del navegador y recargá la página."
+                : "No pudimos obtener tu ubicación. Revisá que el GPS esté prendido y probá de nuevo."
+            )
+          );
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+      );
     });
   }
 
   function seguirUbicacion() {
-    navigator.geolocation.watchPosition(function (actual) {
-      posicion = actual.coords;
-    }, function () {}, { enableHighAccuracy: true, maximumAge: 30000 });
+    navigator.geolocation.watchPosition(
+      function (actual) {
+        posicion = actual.coords;
+      },
+      function () {},
+      { enableHighAccuracy: true, maximumAge: 30000 }
+    );
   }
 
   function datosDeUbicacion() {
@@ -50,12 +64,15 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),
     }).then(function (respuesta) {
-      return respuesta.json().catch(function () {
-        throw new Error("Se cortó la sesión. Recargá la página.");
-      }).then(function (cuerpo) {
-        if (!respuesta.ok) throw new Error(cuerpo.error || "Algo salió mal. Probá de nuevo.");
-        return cuerpo;
-      });
+      return respuesta
+        .json()
+        .catch(function () {
+          throw new Error("Se cortó la sesión. Recargá la página.");
+        })
+        .then(function (cuerpo) {
+          if (!respuesta.ok) throw new Error(cuerpo.error || "Algo salió mal. Probá de nuevo.");
+          return cuerpo;
+        });
     });
   }
 
@@ -66,21 +83,27 @@
     var presentes = pagina.querySelector("[data-presentes]");
     var textoCodigo = pagina.querySelector("[data-qr-codigo]");
     var copiar = pagina.querySelector("[data-copiar]");
-    if (copiar) copiar.addEventListener("click", function () {
-      navigator.clipboard.writeText(textoCodigo.textContent).then(function () {
-        copiar.textContent = "¡Copiado!";
-        setTimeout(function () { copiar.textContent = "Copiar código"; }, 1500);
+    if (copiar)
+      copiar.addEventListener("click", function () {
+        navigator.clipboard.writeText(textoCodigo.textContent).then(function () {
+          copiar.textContent = "¡Copiado!";
+          setTimeout(function () {
+            copiar.textContent = "Copiar código";
+          }, 1500);
+        });
       });
-    });
 
     function dibujarPresentes(nombres) {
       if (!nombres.length) {
         presentes.replaceChildren(crear("li", "checkin-nadie", "Todavía nadie"));
         return;
       }
-      presentes.replaceChildren.apply(presentes, nombres.map(function (nombre) {
-        return crear("li", "", nombre);
-      }));
+      presentes.replaceChildren.apply(
+        presentes,
+        nombres.map(function (nombre) {
+          return crear("li", "", nombre);
+        })
+      );
     }
 
     function renovar() {
@@ -149,15 +172,19 @@
     function alLeer(codigo) {
       if (leyendo) return;
       leyendo = true;
-      camara.stop().catch(function () {}).then(function () {
-        lector.hidden = true;
-        mandarCodigo(codigo);
-      });
+      camara
+        .stop()
+        .catch(function () {})
+        .then(function () {
+          lector.hidden = true;
+          mandarCodigo(codigo);
+        });
     }
 
     lector.hidden = false;
     avisar("Apuntá la cámara al QR");
-    camara.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, alLeer, function () {})
+    camara
+      .start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, alLeer, function () {})
       .catch(function () {
         lector.hidden = true;
         avisar("No pudimos abrir la cámara. Dale permiso a JuntApp para usarla y probá de nuevo.", true);
@@ -166,14 +193,19 @@
   }
 
   var pegar = pagina.querySelector("[data-pegar]");
-  if (pegar) pegar.addEventListener("submit", function (evento) {
-    evento.preventDefault();
-    var codigo = pegar.elements.codigo.value.trim();
-    if (!codigo) return;
-    (posicion ? Promise.resolve() : pedirUbicacion())
-      .then(function () { mandarCodigo(codigo); })
-      .catch(function (problema) { avisar(problema.message, true); });
-  });
+  if (pegar)
+    pegar.addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      var codigo = pegar.elements.codigo.value.trim();
+      if (!codigo) return;
+      (posicion ? Promise.resolve() : pedirUbicacion())
+        .then(function () {
+          mandarCodigo(codigo);
+        })
+        .catch(function (problema) {
+          avisar(problema.message, true);
+        });
+    });
 
   empezar.addEventListener("click", function () {
     empezar.hidden = true;

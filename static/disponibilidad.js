@@ -9,13 +9,15 @@
   var TEXTOS = esJuntada
     ? {
         libre: "Libres todos",
-        sinLugarEnLaSemana: "Esta semana no hay un horario libre para todos. Probá con otra semana o con una duración más corta.",
+        sinLugarEnLaSemana:
+          "Esta semana no hay un horario libre para todos. Probá con otra semana o con una duración más corta.",
         sinLugarEnElDia: " no hay un horario libre para todos. Elegí un espacio verde de otro día.",
         libresEnElDia: "Libres para todos el ",
       }
     : {
         libre: "Libre",
-        sinLugarEnLaSemana: "Esta semana no tenés un horario libre. Probá con otra semana o con una duración más corta.",
+        sinLugarEnLaSemana:
+          "Esta semana no tenés un horario libre. Probá con otra semana o con una duración más corta.",
         sinLugarEnElDia: " no tenés un horario libre. Elegí un espacio verde de otro día.",
         libresEnElDia: "Tenés libre el ",
       };
@@ -48,13 +50,16 @@
 
   function personas() {
     var misIniciales = document.querySelector(".boton-avatar .avatar").textContent.trim();
-    return [{ id: String(datos.yo), nombre: "Vos", iniciales: misIniciales }].concat(amigosElegidos().map(function (casilla) {
-      return { id: casilla.value, nombre: casilla.dataset.nombre, iniciales: casilla.dataset.iniciales };
-    }));
+    return [{ id: String(datos.yo), nombre: "Vos", iniciales: misIniciales }].concat(
+      amigosElegidos().map(function (casilla) {
+        return { id: casilla.value, nombre: casilla.dataset.nombre, iniciales: casilla.dataset.iniciales };
+      })
+    );
   }
 
   function rangoElegido() {
-    if (!campoFecha.value || !campoDesde.value || !campoHasta.value || campoDesde.value === campoHasta.value) return null;
+    if (!campoFecha.value || !campoDesde.value || !campoHasta.value || campoDesde.value === campoHasta.value)
+      return null;
     var inicio = new Date(campoFecha.value + "T" + campoDesde.value);
     var fin = new Date(campoFecha.value + "T" + campoHasta.value);
     if (fin <= inicio) fin = new Date(fin.getTime() + UN_DIA);
@@ -105,7 +110,10 @@
       var indice = amigosElegidos().indexOf(casilla) + 1;
       if (indice > 0) avatar.classList.add("grilla-persona-" + (indice % COLORES_PERSONAS));
     });
-    [["grilla-libre", TEXTOS.libre], ["grilla-pasado", "Ya pasó"]].forEach(function (par) {
+    [
+      ["grilla-libre", TEXTOS.libre],
+      ["grilla-pasado", "Ya pasó"],
+    ].forEach(function (par) {
       var item = crear("span", "", par[1]);
       item.prepend(crear("i", "leyenda-muestra " + par[0]));
       leyenda.appendChild(item);
@@ -117,7 +125,9 @@
     personas().forEach(function (persona, indice) {
       (datos.ocupados[persona.id] || []).forEach(function (bloque) {
         bloques.push({
-          inicio: new Date(bloque[0]).getTime(), fin: new Date(bloque[1]).getTime(), titulo: bloque[2] || "",
+          inicio: new Date(bloque[0]).getTime(),
+          fin: new Date(bloque[1]).getTime(),
+          titulo: bloque[2] || "",
           persona: Object.assign({ color: indice % COLORES_PERSONAS }, persona),
         });
       });
@@ -131,7 +141,12 @@
 
     datos.dias.forEach(function (dia) {
       dia.huecos.forEach(function (hueco) {
-        bloques.push({ inicio: new Date(hueco.inicio), fin: new Date(hueco.fin), clase: "grilla-libre", titulo: TEXTOS.libre + ": hacé clic para elegir" });
+        bloques.push({
+          inicio: new Date(hueco.inicio),
+          fin: new Date(hueco.fin),
+          clase: "grilla-libre",
+          titulo: TEXTOS.libre + ": hacé clic para elegir",
+        });
       });
     });
 
@@ -141,7 +156,10 @@
       var horario = textoHora(inicio) + "–" + textoHora(fin);
       var persona = bloque.persona;
       bloques.push({
-        inicio: inicio, fin: fin, izquierda: bloque.izquierda, ancho: bloque.ancho,
+        inicio: inicio,
+        fin: fin,
+        izquierda: bloque.izquierda,
+        ancho: bloque.ancho,
         clase: "evento ocupado-persona-" + persona.color,
         filas: [
           { avatar: { texto: persona.iniciales, clase: "grilla-persona-" + persona.color }, texto: bloque.titulo },
@@ -176,7 +194,8 @@
     var inicio = new Date(hueco.inicio);
     var boton = crear("button", "hueco", textoHueco(hueco));
     boton.type = "button";
-    if (fechaIso(inicio) === campoFecha.value && campoDesde.value === textoHora(inicio)) boton.classList.add("hueco-elegido");
+    if (fechaIso(inicio) === campoFecha.value && campoDesde.value === textoHora(inicio))
+      boton.classList.add("hueco-elegido");
     boton.addEventListener("click", function () {
       elegirHorario(inicio);
     });
@@ -189,11 +208,13 @@
 
   function dibujarHuecos() {
     contenedorHuecos.replaceChildren();
-    if (!datos.dias.some(function (dia) { return dia.huecos.length; })) {
+    if (
+      !datos.dias.some(function (dia) {
+        return dia.huecos.length;
+      })
+    ) {
       var finDeSemana = new Date(datos.dias[6].fecha + "T00:00").getTime() + UN_DIA;
-      mensaje(new Date(datos.desde).getTime() >= finDeSemana
-        ? "Esta semana ya pasó."
-        : TEXTOS.sinLugarEnLaSemana);
+      mensaje(new Date(datos.desde).getTime() >= finDeSemana ? "Esta semana ya pasó." : TEXTOS.sinLugarEnLaSemana);
       var siguiente = crear("button", "boton-secundario", "Ver la semana siguiente");
       siguiente.type = "button";
       siguiente.addEventListener("click", function () {
@@ -225,17 +246,26 @@
 
   function revisarChoque() {
     var elegido = rangoElegido();
-    var ocupados = !datos || !elegido ? [] : personas().filter(function (persona) {
-      return (datos.ocupados[persona.id] || []).some(function (bloque) {
-        return new Date(bloque[0]) < elegido[1] && new Date(bloque[1]) > elegido[0];
-      });
-    });
+    var ocupados =
+      !datos || !elegido
+        ? []
+        : personas().filter(function (persona) {
+            return (datos.ocupados[persona.id] || []).some(function (bloque) {
+              return new Date(bloque[0]) < elegido[1] && new Date(bloque[1]) > elegido[0];
+            });
+          });
     aviso.hidden = !ocupados.length;
     if (!ocupados.length) aviso.textContent = "";
     else if (!esJuntada) aviso.textContent = "En ese horario ya tenés algo. Podés crear el evento igual.";
-    else aviso.textContent = "En ese horario ya tienen algo: " + ocupados.map(function (persona) {
-      return persona.nombre === "Vos" ? "vos" : persona.nombre;
-    }).join(", ") + ". Podés crear la juntada igual.";
+    else
+      aviso.textContent =
+        "En ese horario ya tienen algo: " +
+        ocupados
+          .map(function (persona) {
+            return persona.nombre === "Vos" ? "vos" : persona.nombre;
+          })
+          .join(", ") +
+        ". Podés crear la juntada igual.";
   }
 
   function dibujar(hora) {
@@ -301,7 +331,8 @@
   grilla.addEventListener("mousemove", function (evento) {
     var libre = evento.target.closest(".grilla-libre");
     var inicio = libre && inicioSugerido(GrillaSemanal.momentoEn(libre.parentElement, evento));
-    if (inicio) GrillaSemanal.mostrarFantasma(grilla, inicio, new Date(inicio.getTime() + duracion()), textoHora(inicio));
+    if (inicio)
+      GrillaSemanal.mostrarFantasma(grilla, inicio, new Date(inicio.getTime() + duracion()), textoHora(inicio));
     else GrillaSemanal.borrarFantasma(grilla);
   });
   grilla.addEventListener("mouseleave", function () {

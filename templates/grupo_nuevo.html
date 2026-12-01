@@ -15,7 +15,7 @@
   <p class="mensaje-error">{{ error }}</p>
   {% endif %}
 
-  <form method="POST" action="{{ url_for('crearGrupo') }}">
+  <form method="POST" action="{{ url_for('crear_grupo') }}">
     <div class="campo">
       <label for="nombre">Nombre</label>
       <input type="text" id="nombre" name="nombre" placeholder="Por ejemplo: Las de la facu" value="{{ nombre }}" maxlength="30" required data-mensaje="Ponele un nombre al grupo">

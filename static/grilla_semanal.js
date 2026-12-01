@@ -39,23 +39,26 @@ window.GrillaSemanal = (function () {
       grupo = [];
       finesDeCarril = [];
     }
-    eventos.slice().sort(function (a, b) {
-      return a.inicio - b.inicio || b.fin - a.fin;
-    }).forEach(function (evento) {
-      if (grupo.length && evento.inicio >= finDelGrupo) cerrarGrupo();
-      var carril = finesDeCarril.findIndex(function (fin) {
-        return fin <= evento.inicio;
+    eventos
+      .slice()
+      .sort(function (a, b) {
+        return a.inicio - b.inicio || b.fin - a.fin;
+      })
+      .forEach(function (evento) {
+        if (grupo.length && evento.inicio >= finDelGrupo) cerrarGrupo();
+        var carril = finesDeCarril.findIndex(function (fin) {
+          return fin <= evento.inicio;
+        });
+        if (carril === -1) {
+          carril = finesDeCarril.length;
+          finesDeCarril.push(evento.fin);
+        } else {
+          finesDeCarril[carril] = evento.fin;
+        }
+        evento.carril = carril;
+        grupo.push(evento);
+        finDelGrupo = Math.max(finDelGrupo, evento.fin);
       });
-      if (carril === -1) {
-        carril = finesDeCarril.length;
-        finesDeCarril.push(evento.fin);
-      } else {
-        finesDeCarril[carril] = evento.fin;
-      }
-      evento.carril = carril;
-      grupo.push(evento);
-      finDelGrupo = Math.max(finDelGrupo, evento.fin);
-    });
     cerrarGrupo();
   }
 
@@ -82,7 +85,8 @@ window.GrillaSemanal = (function () {
       });
       (bloque.filas || []).forEach(function (fila) {
         var renglon = crear("span", "grilla-fila " + (fila.clase || ""));
-        if (fila.avatar) renglon.appendChild(crear("span", "grilla-avatar " + (fila.avatar.clase || ""), fila.avatar.texto));
+        if (fila.avatar)
+          renglon.appendChild(crear("span", "grilla-avatar " + (fila.avatar.clase || ""), fila.avatar.texto));
         if (fila.texto) renglon.appendChild(crear("span", "grilla-fila-texto", fila.texto));
         elemento.appendChild(renglon);
       });
@@ -119,10 +123,12 @@ window.GrillaSemanal = (function () {
   }
 
   function columnasSegunCarriles(carriles) {
-    return carriles.map(function (cantidad) {
-      var minimo = cantidad > 1 ? cantidad * ANCHO_MINIMO_POR_CARRIL + "px" : "0";
-      return "minmax(" + minimo + ", " + cantidad + "fr)";
-    }).join(" ");
+    return carriles
+      .map(function (cantidad) {
+        var minimo = cantidad > 1 ? cantidad * ANCHO_MINIMO_POR_CARRIL + "px" : "0";
+        return "minmax(" + minimo + ", " + cantidad + "fr)";
+      })
+      .join(" ");
   }
 
   function dibujar(contenedor, opciones) {
@@ -133,7 +139,9 @@ window.GrillaSemanal = (function () {
     tabla.appendChild(crear("span", "grilla-esquina"));
 
     opciones.dias.forEach(function (dia) {
-      var clases = (dia.fecha === hoy ? " grilla-dia-hoy" : "") + (dia.fecha === opciones.fechaElegida ? " grilla-dia-elegido" : "");
+      var clases =
+        (dia.fecha === hoy ? " grilla-dia-hoy" : "") +
+        (dia.fecha === opciones.fechaElegida ? " grilla-dia-elegido" : "");
       var encabezado = crear("span", "grilla-dia" + clases, dia.titulo);
       encabezado.dataset.fecha = dia.fecha;
       encabezado.appendChild(crear("strong", "", String(dia.numero)));
@@ -154,17 +162,23 @@ window.GrillaSemanal = (function () {
       tabla.appendChild(columna);
       return columna;
     });
-    var pasado = { inicio: inicioDelDia(opciones.dias[0].fecha), fin: opciones.pasadoHasta || ahora, clase: "grilla-pasado" };
+    var pasado = {
+      inicio: inicioDelDia(opciones.dias[0].fecha),
+      fin: opciones.pasadoHasta || ahora,
+      clase: "grilla-pasado",
+    };
     var lineaDeAhora = { inicio: ahora, fin: new Date(ahora.getTime() + 60000), clase: "grilla-ahora" };
     [pasado].concat(opciones.bloques, [lineaDeAhora]).forEach(function (bloque) {
       agregarBloque(columnas, bloque);
     });
 
     contenedor.replaceChildren(tabla);
-    tabla.style.gridTemplateColumns = "var(--ancho-horas) " + columnasSegunCarriles(carrilesPorDia(opciones.dias, opciones.bloques));
-    contenedor.scrollTop = opciones.hora === undefined
-      ? desplazamiento
-      : (opciones.hora / 24) * tabla.querySelector(".grilla-columna").offsetHeight;
+    tabla.style.gridTemplateColumns =
+      "var(--ancho-horas) " + columnasSegunCarriles(carrilesPorDia(opciones.dias, opciones.bloques));
+    contenedor.scrollTop =
+      opciones.hora === undefined
+        ? desplazamiento
+        : (opciones.hora / 24) * tabla.querySelector(".grilla-columna").offsetHeight;
   }
 
   function momentoEn(columna, evento) {
@@ -176,7 +190,10 @@ window.GrillaSemanal = (function () {
   function mostrarFantasma(contenedor, inicio, fin, texto) {
     borrarFantasma(contenedor);
     agregarBloque(Array.from(contenedor.querySelectorAll(".grilla-columna")), {
-      inicio: inicio, fin: fin, clase: "grilla-fantasma", texto: texto,
+      inicio: inicio,
+      fin: fin,
+      clase: "grilla-fantasma",
+      texto: texto,
     });
   }
 
@@ -187,8 +204,14 @@ window.GrillaSemanal = (function () {
   }
 
   return {
-    dibujar: dibujar, momentoEn: momentoEn, asignarCarriles: asignarCarriles,
-    mostrarFantasma: mostrarFantasma, borrarFantasma: borrarFantasma,
-    crear: crear, textoHora: textoHora, fechaIso: fechaIso, mediaHora: mediaHora,
+    dibujar: dibujar,
+    momentoEn: momentoEn,
+    asignarCarriles: asignarCarriles,
+    mostrarFantasma: mostrarFantasma,
+    borrarFantasma: borrarFantasma,
+    crear: crear,
+    textoHora: textoHora,
+    fechaIso: fechaIso,
+    mediaHora: mediaHora,
   };
 })();
