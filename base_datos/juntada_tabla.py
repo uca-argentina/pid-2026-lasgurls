@@ -17,3 +17,7 @@ class JuntadaTabla(Base):
     serie_id = Column(Integer, nullable=True)
     repeticion = Column(String(20), nullable=True)
     ubicacion = Column(String(120), nullable=True)
+    descripcion= Column(String (60), nullable=False, default="No hay elementos para llevar")
+    cantidad_elemento= Column(Integer, nullable=True)
+    
+    

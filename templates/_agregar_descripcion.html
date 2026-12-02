@@ -1,0 +1,9 @@
+<div class="campo">
+    <label for="descripcion">Agrega descripcion de elementos a llevar </label>
+    <input type="text" id="descripcion" name="descripcion" placeholder="" value="{{ request.form.get('descripcion', '') }}" maxlength="60" required data-mensaje="Ponele una descripcion de elementos a llevar">
+    
+    <label for="cantidad_elemento">Agrega la cantidad de elemento </label>
+    <input type="Number" id="cantidad_elemento" name="cantidad_elemento" placeholder="" value="{{ request.form.get('cantidad_elemento', '') }}" >
+  
+  
+</div>

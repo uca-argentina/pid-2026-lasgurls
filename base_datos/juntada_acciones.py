@@ -35,6 +35,9 @@ def agregar_juntada(sesion, juntada):
             visibilidad=juntada.visibilidad,
             repeticion=repeticion,
             ubicacion=juntada.ubicacion or None,
+            descripcion= juntada.descripcion,
+            cantidad_elemento= juntada.cantidad_elemento,
+            
         )
         sesion.add(juntada_tabla)
         filas.append(juntada_tabla)
@@ -135,6 +138,19 @@ def _juntada_editable(sesion, juntada_id, organizador_id, ahora):
     ):
         return None
     return juntada
+
+
+def agregar_descripcion(juntada_id, organizador_id, descripcion, cantidad, ahora):
+    with Session() as sesion:
+        juntada=_juntada_editable(sesion, juntada_id, organizador_id,ahora)
+        if juntada is None:
+            return False
+        juntada.descripcion=descripcion,
+        juntada.cantidad_elemento=cantidad,
+        
+        sesion.commit()
+        return True
+    
 
 
 def cancelar_juntada(juntada_id, organizador_id, ahora):

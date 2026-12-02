@@ -209,6 +209,12 @@ def texto_repeticion(juntada):
     texto = texto_de_repeticion(juntada.repeticion, juntada.fecha)
     return f" · {texto}" if texto else ""
 
+def texto_descripcion(juntada):
+    if juntada.descripcion=="No hay elementos para llevar":
+        return ""
+    texto = f"Descripcion para llevar:{juntada.descripcion, juntada.cantidad_elemento} "
+    return f" · {texto}" 
+
 
 def texto_monto(monto):
     """Decimal("1234.5") -> "$ 1.234,50"."""
@@ -592,7 +598,7 @@ def eventos_del_usuario(usuario_id, desde, hasta):
                 "hora_inicio": juntada.hora_inicio,
                 "hora_fin": juntada.hora_fin,
                 "tipo": "organizo",
-                "detalle": f"Organizás · {confirmados} de {len(invitados)} confirmaron" + texto_repeticion(juntada),
+                "detalle": f"Organizás · {confirmados} de {len(invitados)} confirmaron" + texto_repeticion(juntada)+ texto_descripcion(juntada),
                 "juntada_id": juntada.id,
                 "serie_id": juntada.serie_id,
                 "categoria": categoria,
@@ -600,6 +606,8 @@ def eventos_del_usuario(usuario_id, desde, hasta):
                 "personas": [persona(g.usuario.nombre, "organiza", usuario_id, es_vos=True)]
                 + [persona(nombre, estado, invitado_id) for nombre, estado, invitado_id in invitados],
                 "ubicacion": juntada.ubicacion,
+                "descripcion": juntada.descripcion,
+                "cantidad": juntada.cantidad_elemento,
             }
         )
 
@@ -621,13 +629,15 @@ def eventos_del_usuario(usuario_id, desde, hasta):
                 "hora_inicio": juntada.hora_inicio,
                 "hora_fin": juntada.hora_fin,
                 "tipo": {"Si": "confirmada", "Tal vez": "tal_vez"}.get(invitacion.estado, "pendiente"),
-                "detalle": f"Te invitó {organizador} · {respuesta}" + texto_repeticion(juntada),
+                "detalle": f"Te invitó {organizador} · {respuesta}" + texto_repeticion(juntada) + texto_descripcion(juntada),
                 "juntada_id": juntada.id,
                 "categoria": categoria,
                 "color": color,
                 "personas": [persona(organizador, "organiza", juntada.organizador_id)]
                 + invitados_por_juntada.get(juntada.id, []),
                 "ubicacion": juntada.ubicacion,
+                "descripcion": juntada.descripcion,
+                "cantidad": juntada.cantidad_elemento,
             }
         )
     agregar_estilos(eventos)
@@ -1160,6 +1170,7 @@ def crear_juntada():
     fecha_parametro = request.form.get("fecha", "")
     invitados_ids = ids_del_formulario("invitados")
     amigos = solicitud_acciones.obtener_amigos(usuario_id)
+    
 
     if not son_todos_amigos(invitados_ids, amigos):
         seleccionados = solo_amigos(invitados_ids, amigos)
@@ -1180,6 +1191,8 @@ def crear_juntada():
             comparte_detalles=g.usuario.compartir_disponibilidad,
             recurrencia=recurrencia_del_formulario(fecha),
             ubicacion=request.form.get("ubicacion", ""),
+            descripcion=request.form.get("descripcion",""),
+            cantidad_elemento=request.form.get("cantidad_elemento", type=int),
         )
     except ValueError as error:
         return formulario_juntada(amigos, fecha_parametro, invitados_ids, str(error)), 400

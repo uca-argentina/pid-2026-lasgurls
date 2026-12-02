@@ -7,6 +7,13 @@ from dominio.modulo_utilidades.validaciones_evento import (
 )
 from dominio.ubicacion import Ubicacion
 
+def validar_cantidad_elemento(cantidad_elemento):
+    if cantidad_elemento is not None and cantidad_elemento<0:
+        raise ValueError("La cantidad debe ser positiva")
+    if cantidad_elemento is None:
+        raise ValueError("La cantidad no puede ser vacia")
+    return cantidad_elemento
+
 
 class Juntada:
     """Encuentro que organiza un usuario e invita a sus amigos. Si tiene recurrencia, se repite en varias fechas."""
@@ -25,6 +32,8 @@ class Juntada:
         comparte_detalles=True,
         recurrencia=None,
         ubicacion="",
+        descripcion="No hay elementos para llevar",
+        cantidad_elemento=None,
     ):
         self.organizador_id = organizador_id
         self.categoria_id = categoria_id
@@ -33,6 +42,8 @@ class Juntada:
         self.invitados_ids = invitados_ids
         self.visibilidad = visibilidad
         self.ubicacion = Ubicacion(ubicacion).texto
+        self.descripcion= descripcion
+        self.cantidad_elemento= validar_cantidad_elemento(cantidad_elemento)
 
         validar_evento(self.fecha, self.hora_inicio, self.hora_fin, self.titulo, self.organizador_id, self.visibilidad)
         self.validar_invitados()
@@ -41,6 +52,8 @@ class Juntada:
 
         self.recurrencia = recurrencia
         self.fechas = recurrencia.fechas_desde(self.fecha) if recurrencia else [self.fecha]
+        
+    
 
     def validar_invitados(self):
         if not self.invitados_ids:
